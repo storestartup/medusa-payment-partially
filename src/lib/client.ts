@@ -1,5 +1,6 @@
 import { PARTIALLY_INTEGRATION } from "./constants"
 import { PartiallyOptions, resolveBaseUrl } from "./options"
+import { OrderMeta } from "./order-meta"
 import {
   GatewayPurchase,
   GatewayPurchaseInput,
@@ -94,6 +95,15 @@ export class PartiallyClient {
     await this.request(
       "PUT",
       `/api/payment_plan/cancel/${encodeURIComponent(planId)}`
+    )
+  }
+
+  /** Partial.ly keeps the plan's other meta. */
+  async updatePlanMeta(planId: string, meta: OrderMeta): Promise<void> {
+    await this.request(
+      "PUT",
+      `/api/payment_plan/${encodeURIComponent(planId)}`,
+      { meta }
     )
   }
 

@@ -119,6 +119,10 @@ const { partially_settings } = await sdk.client.fetch<{
 - **Refunds:** use the **Refund** button in the order's **Payment plan** panel. Medusa's own refund menu only works once a payment is fully captured. A refund is spread over the plan's payments, newest first. It returns money that was already paid, and doesn't lower the installments that are still due.
 - **Canceled orders:** the plan is canceled too, so the customer isn't charged again, and what Medusa captured is refunded.
 
+## Orders in Partial.ly
+
+Once an order is placed, the plugin adds its ID, its number, and a link to it in the Medusa Admin to the plan in Partial.ly. The link uses `backend_url` and the admin's `path`, and is left out if the admin is disabled.
+
 ## Limits
 
 - **Changes made in Partial.ly:** only collected payments are copied to Medusa. Refunds, cancellations, and defaults in Partial.ly don't change the order, though the **Payment plan** panel shows the plan's current status.

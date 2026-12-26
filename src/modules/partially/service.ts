@@ -5,6 +5,7 @@ import {
   PartiallyOptions,
   validatePartiallyOptions,
 } from "../../lib/options"
+import { getAdminUrl, OrderMeta } from "../../lib/order-meta"
 import {
   DEFAULT_PARTIALLY_SETTINGS,
   PARTIALLY_SETTINGS_ID,
@@ -49,6 +50,14 @@ class PartiallyModuleService extends MedusaService({ PartiallySetting }) {
 
   async deletePlan(planId: string) {
     return await this.client.deletePlan(planId)
+  }
+
+  async savePlanMeta(planId: string, meta: OrderMeta) {
+    return await this.client.updatePlanMeta(planId, meta)
+  }
+
+  async getAdminUrl(config: Parameters<typeof getAdminUrl>[1]) {
+    return getAdminUrl(this.options.backend_url, config)
   }
 
   async getSettings(): Promise<PartiallySettings> {

@@ -61,6 +61,7 @@ export type PartiallyPlan = {
   currency: string
   integration: string | null
   integration_id: string | null
+  meta?: Record<string, unknown> | null
   /** The plan's page in the merchant portal. */
   portal_url?: string
 }

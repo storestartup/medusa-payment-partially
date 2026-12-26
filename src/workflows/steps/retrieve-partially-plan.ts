@@ -3,6 +3,7 @@ import { createStep, StepResponse } from "@medusajs/framework/workflows-sdk"
 import { isPartiallyProvider, PARTIALLY_INTEGRATION } from "../../lib/constants"
 import { toMedusaError } from "../../lib/errors"
 import { resolvePartially } from "../../lib/module"
+import { OrderMeta } from "../../lib/order-meta"
 import { getCollectedAmount, getPlanState, PlanState } from "../../lib/plan"
 import { PartiallyPaymentData } from "../../lib/types"
 
@@ -15,6 +16,8 @@ export type PartiallyPlanSummary = {
   id: string
   state: PlanState
   collected: number
+  /** What the plan already says about its order. */
+  order_meta: Partial<OrderMeta>
 }
 
 /** Reads the plan from Partial.ly, so notifications are only ever a hint to look again. */
@@ -49,6 +52,11 @@ export const retrievePartiallyPlanStep = createStep(
         id: plan.id,
         state: getPlanState(plan.status),
         collected: getCollectedAmount(details),
+        order_meta: {
+          medusa_order_id: plan.meta?.medusa_order_id,
+          medusa_order_display_id: plan.meta?.medusa_order_display_id,
+          medusa_order_url: plan.meta?.medusa_order_url,
+        } as Partial<OrderMeta>,
       })
     } catch (error) {
       throw toMedusaError(error, "Couldn't retrieve the Partial.ly plan")

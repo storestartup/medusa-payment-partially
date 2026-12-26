@@ -18,6 +18,7 @@ import { PartiallyPaymentData } from "../lib/types"
 import { placePartiallyOrderStep } from "./steps/place-partially-order"
 import { preparePartiallyCaptureStep } from "./steps/prepare-partially-capture"
 import { retrievePartiallyPlanStep } from "./steps/retrieve-partially-plan"
+import { savePartiallyOrderMetaStep } from "./steps/save-partially-order-meta"
 
 export type SyncPartiallyPlanInput = { session_id: string }
 
@@ -32,7 +33,7 @@ type SyncedPayment = {
 
 /**
  * Brings Medusa in line with a plan: places the order if the plan opened without one, and captures
- * what the customer has paid since the last sync. Running it again changes nothing, so repeated or
+ * what the customer has paid since the last sync. It also shows the order on the plan's page. Running it again changes nothing, so repeated or
  * out-of-order notifications are safe.
  */
 export const syncPartiallyPlanWorkflow = createWorkflow(
@@ -131,6 +132,8 @@ export const syncPartiallyPlanWorkflow = createWorkflow(
 
       capturePaymentWorkflow.runAsStep({ input: paymentInput })
     })
+
+    savePartiallyOrderMetaStep({ session_id: input.session_id, plan })
 
     releaseLockStep({
       key: lock.key,
