@@ -1,0 +1,53 @@
+import { MedusaRequest, MedusaResponse } from "@medusajs/framework/http"
+import { MedusaError } from "@medusajs/framework/utils"
+import {
+  PARTIALLY_INTEGRATION,
+  PARTIALLY_SIGNATURE_HEADER,
+} from "../../../lib/constants"
+import { resolvePartially } from "../../../lib/module"
+import { PartiallyPlan } from "../../../lib/types"
+import { syncPartiallyPlanWorkflow } from "../../../workflows/sync-partially-plan"
+
+type PartiallyWebhook = {
+  event?: string
+  data?: {
+    payment_plan?: Partial<PartiallyPlan>
+    payment?: { payment_plan?: Partial<PartiallyPlan> }
+  }
+}
+
+const SYNC_EVENTS = ["plan_opened", "payment_succeeded", "plan_paid"]
+
+/**
+ * Receives the merchant's Partial.ly webhooks. A failure is answered with an error on purpose,
+ * because Partial.ly then sends the webhook again.
+ */
+export async function POST(
+  req: MedusaRequest<PartiallyWebhook>,
+  res: MedusaResponse
+) {
+  const isValid = await resolvePartially(req.scope).isValidSignature(
+    req.rawBody,
+    req.headers[PARTIALLY_SIGNATURE_HEADER]
+  )
+
+  if (!isValid) {
+    throw new MedusaError(MedusaError.Types.UNAUTHORIZED, "Invalid signature")
+  }
+
+  const { event, data } = req.body
+  const plan = data?.payment_plan ?? data?.payment?.payment_plan
+
+  if (
+    event &&
+    SYNC_EVENTS.includes(event) &&
+    plan?.integration === PARTIALLY_INTEGRATION &&
+    plan.integration_id
+  ) {
+    await syncPartiallyPlanWorkflow(req.scope).run({
+      input: { session_id: plan.integration_id },
+    })
+  }
+
+  res.json({ received: true })
+}
