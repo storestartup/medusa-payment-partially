@@ -8,9 +8,11 @@ The customer picks Partial.ly at checkout and continues to Partial.ly's hosted g
 
 Requires Medusa 2.25.3 or later (2.x) and Node.js 22.23.4 or later.
 
-1. Install the plugin in your Medusa application:
+1. Install the plugin in your Medusa application, with the package manager it uses. In a project from `create-medusa-app`, that's the `apps/backend` folder and pnpm:
 
    ```bash
+   pnpm add medusa-payment-partially
+   # or
    npm install medusa-payment-partially
    ```
 
@@ -47,15 +49,15 @@ Requires Medusa 2.25.3 or later (2.x) and Node.js 22.23.4 or later.
    })
    ```
 
-3. In the Medusa Admin, enable **Partially** in the payment providers of each region that should offer it.
-
-4. Run the plugin's migrations. Do this after every update of the plugin too:
+3. Run the plugin's migrations. Do this after every update of the plugin too:
 
    ```bash
    npx medusa db:migrate
    ```
 
-5. Start Medusa, then check that **Settings > Partial.ly** in the Medusa Admin says **Connected**.
+4. Start Medusa. In the Medusa Admin, enable **Partially** in the payment providers of each region that should offer it.
+
+5. Check that **Settings > Partial.ly** says **Connected**. If it doesn't, select **Connect**.
 
 ### Webhooks
 
