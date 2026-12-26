@@ -5,12 +5,12 @@ import {
   PARTIALLY_SIGNATURE_HEADER,
 } from "../../../lib/constants"
 import { resolvePartially } from "../../../lib/module"
-import { PartiallyPlan } from "../../../lib/types"
+import { PartiallyPlan, PartiallyWebhookEvent } from "../../../lib/types"
 import { WEBHOOK_EVENTS } from "../../../lib/webhooks"
 import { syncPartiallyPlanWorkflow } from "../../../workflows/sync-partially-plan"
 
 type PartiallyWebhook = {
-  event?: string
+  event?: PartiallyWebhookEvent
   data?: {
     payment_plan?: Partial<PartiallyPlan>
     payment?: { payment_plan?: Partial<PartiallyPlan> }

@@ -14,6 +14,40 @@ export type PartiallyPlanStatus =
   | "archived"
   | "refunded"
 
+export type PartiallyPaymentStatus =
+  | "paid"
+  | "pending"
+  | "processing"
+  | "failed"
+  | "requires_action"
+  | "requires_payment_method"
+
+/** Partial.ly passes on the status of the Stripe refund. */
+export type PartiallyRefundStatus =
+  | "succeeded"
+  | "pending"
+  | "requires_action"
+  | "failed"
+  | "canceled"
+
+/** The events that Partial.ly can send to a merchant's webhooks. */
+export type PartiallyWebhookEvent =
+  | "plan_opened"
+  | "plan_pending_payment_confirmation"
+  | "plan_paid"
+  | "plan_defaulted"
+  | "plan_canceled"
+  | "plan_amended"
+  | "payment_succeeded"
+  | "payment_failed"
+  | "refund_created"
+  | "installment_upcoming"
+  | "installment_rescheduled"
+  | "dispute_created"
+  | "dispute_closed"
+  | "checkout_abandoned"
+  | "checkout_plan_deleted"
+
 export type PartiallyPlan = {
   id: string
   number: number | string | null
@@ -33,8 +67,7 @@ export type PartiallyPlan = {
 
 export type PartiallyPayment = {
   id: string
-  /** `paid`, `pending`, `processing`, `failed`, `requires_action`, or `requires_payment_method`. */
-  status: string
+  status: PartiallyPaymentStatus
   amount: number
   /** Such as `stripe` or `solana`. */
   processor?: string | null
@@ -48,7 +81,7 @@ export type PartiallyRefund = {
   id: string
   payment_id: string
   amount: number
-  status: string
+  status: PartiallyRefundStatus | null
   notes: string | null
 }
 
@@ -70,8 +103,8 @@ export type PartiallyPlanDetails = {
 export type PartiallyWebhook = {
   id: string
   url: string
-  /** An event such as `plan_paid`, or `*` for all of them. */
-  event: string
+  /** `*` stands for every event. */
+  event: PartiallyWebhookEvent | "*"
   active: boolean
 }
 

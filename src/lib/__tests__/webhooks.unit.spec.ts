@@ -1,7 +1,11 @@
+import { PartiallyWebhook } from "../types"
 import { getWebhookChanges, getWebhookUrl, isLocalUrl } from "../webhooks"
 
 const url = "https://api.example.com/hooks/partially"
-const hook = (event: string, overrides = {}) => ({
+const hook = (
+  event: PartiallyWebhook["event"],
+  overrides: Partial<PartiallyWebhook> = {}
+): PartiallyWebhook => ({
   id: event,
   event,
   url,

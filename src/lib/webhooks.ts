@@ -1,7 +1,11 @@
-import { PartiallyWebhook } from "./types"
+import { PartiallyWebhook, PartiallyWebhookEvent } from "./types"
 
 /** The Partial.ly events that can change what Medusa should have captured. */
-export const WEBHOOK_EVENTS = ["plan_opened", "payment_succeeded", "plan_paid"]
+export const WEBHOOK_EVENTS: PartiallyWebhookEvent[] = [
+  "plan_opened",
+  "payment_succeeded",
+  "plan_paid",
+]
 
 export type WebhookStatus = {
   /**
@@ -31,12 +35,12 @@ export const isLocalUrl = (url: string) => {
 /** What has to change in Partial.ly for every event to reach `url`. Other webhooks are left alone. */
 export const getWebhookChanges = (webhooks: PartiallyWebhook[], url: string) => {
   const own = webhooks.filter((webhook) => trimSlash(webhook.url) === url)
-  const covers = (event: string) => (webhook: PartiallyWebhook) =>
+  const covers = (event: PartiallyWebhookEvent) => (webhook: PartiallyWebhook) =>
     webhook.event === event || webhook.event === "*"
   const unsent = WEBHOOK_EVENTS.filter(
     (event) => !own.some((webhook) => webhook.active && covers(event)(webhook))
   )
-  const create: string[] = []
+  const create: PartiallyWebhookEvent[] = []
   const activate = new Set<string>()
 
   for (const event of unsent) {

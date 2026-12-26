@@ -120,7 +120,9 @@ export class PartiallyClient {
     return await this.request("GET", "/api/webhook")
   }
 
-  async createWebhook(input: { url: string; event: string }): Promise<void> {
+  async createWebhook(
+    input: Pick<PartiallyWebhook, "url" | "event">
+  ): Promise<void> {
     await this.request("POST", "/api/webhook", input)
   }
 

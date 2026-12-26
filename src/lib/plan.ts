@@ -1,6 +1,7 @@
 import { roundAmount, sumAmounts } from "./money"
 import {
   PartiallyPayment,
+  PartiallyPaymentStatus,
   PartiallyPlanDetails,
   PartiallyPlanStatus,
   PartiallyRefund,
@@ -56,7 +57,7 @@ export const canCancelPlan = (status: string) =>
 export const mustSettleInPartially = (status: string) =>
   UNCANCELABLE_STATUSES.includes(status)
 
-const IN_FLIGHT_STATUSES = ["paid", "pending", "processing"]
+const IN_FLIGHT_STATUSES: PartiallyPaymentStatus[] = ["paid", "pending", "processing"]
 
 export const hasMoneyInFlight = (payments: PartiallyPayment[]) =>
   payments.some(({ status }) => IN_FLIGHT_STATUSES.includes(status))
