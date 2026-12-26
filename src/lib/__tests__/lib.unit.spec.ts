@@ -59,6 +59,12 @@ describe("plan amounts", () => {
     }
   )
 
+  it("stops at the order total when a fee makes the plan worth more", () => {
+    expect(
+      getCaptureDelta({ collected: 20.2, captured: 5.05, paymentAmount: 20, currency: "eur" })
+    ).toBe(14.95)
+  })
+
   it("rounds by currency", () => {
     expect(roundAmount(1.005, "usd")).toBe(1.01)
     expect(roundAmount(10.6, "jpy")).toBe(11)

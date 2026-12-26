@@ -36,6 +36,8 @@ type PartiallyPlan = {
   amount_refunded: number
   balance: number | null
   portal_url: string | null
+  /** What Partial.ly has collected that Medusa hasn't captured yet. */
+  uncaptured: number
   /** What the merchant can still refund from Medusa. */
   refund: { payment_id: string; amount: number } | null
   payments: (PlanEntry & { status: string })[]
@@ -212,6 +214,29 @@ const PartiallyPlanWidget = ({ data: order }: DetailWidgetProps<AdminOrder>) => 
           <Text size="small" leading="compact" className="text-ui-fg-error">
             {attention}
           </Text>
+        </div>
+      )}
+
+      {plan.uncaptured > 0 && (
+        <div className="flex items-center justify-between gap-x-4 px-6 py-4">
+          <div className="flex flex-col gap-y-1">
+            <Text size="small" leading="compact">
+              {formatAmount(plan.uncaptured)} isn&apos;t recorded in Medusa yet
+            </Text>
+            <Text size="small" className="text-ui-fg-subtle">
+              Partial.ly has collected it. If this keeps happening, check that
+              Partial.ly&apos;s webhooks point to this store.
+            </Text>
+          </div>
+          <Button
+            size="small"
+            variant="secondary"
+            className="shrink-0"
+            isLoading={isSyncing}
+            onClick={() => sync()}
+          >
+            Record payment
+          </Button>
         </div>
       )}
 

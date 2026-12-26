@@ -9,49 +9,58 @@ import { resolvePartially } from "../../../../../lib/module"
 import { sumAmounts, toAmount } from "../../../../../lib/money"
 import { retrieveOrderPlan } from "../../../../../lib/order-plan"
 import {
+  getCaptureDelta,
   getCollectedAmount,
   getRefundableAmount,
   getRemainingInstallments,
 } from "../../../../../lib/plan"
 import { PartiallyPlanDetails } from "../../../../../lib/types"
 
-type RefundablePayment = {
+type OrderPayment = {
   id: string
+  amount: BigNumberInput
   currency_code: string
   canceled_at?: string | Date | null
   captures?: ({ amount: BigNumberInput } | null)[] | null
   refunds?: ({ amount: BigNumberInput } | null)[] | null
 }
 
-/** Medusa only refunds what it has captured, and Partial.ly only what it can still return. */
-const getRefund = (
+/** Compares what Partial.ly has collected with what Medusa has recorded. */
+const getPaymentState = (
   details: PartiallyPlanDetails,
-  payment?: RefundablePayment
+  payment?: OrderPayment
 ) => {
   if (!payment || payment.canceled_at) {
-    return null
+    return { uncaptured: 0, refund: null }
   }
 
   const { currency_code: currency } = payment
-  const amounts = (entries: RefundablePayment["captures"]) =>
-    (entries ?? []).map((entry) => toAmount(entry?.amount ?? 0, currency))
-  const captured = sumAmounts(
-    [
-      ...amounts(payment.captures),
-      ...amounts(payment.refunds).map((amount) => -amount),
-    ],
-    currency
-  )
+  const total = (entries: OrderPayment["captures"]) =>
+    sumAmounts(
+      (entries ?? []).map((entry) => toAmount(entry?.amount ?? 0, currency)),
+      currency
+    )
+  const captured = total(payment.captures)
+  const refundable = sumAmounts([captured, -total(payment.refunds)], currency)
 
   return {
-    payment_id: payment.id,
-    amount: Math.max(Math.min(captured, getRefundableAmount(details)), 0),
+    uncaptured: getCaptureDelta({
+      collected: getCollectedAmount(details),
+      captured,
+      paymentAmount: toAmount(payment.amount, currency),
+      currency,
+    }),
+    // Medusa only refunds what it has captured, and Partial.ly only what it can still return.
+    refund: {
+      payment_id: payment.id,
+      amount: Math.max(Math.min(refundable, getRefundableAmount(details)), 0),
+    },
   }
 }
 
 const toPlanResponse = (
   details: PartiallyPlanDetails,
-  payment?: RefundablePayment
+  payment?: OrderPayment
 ) => {
   const { payment_plan: plan, payments } = details
 
@@ -65,7 +74,7 @@ const toPlanResponse = (
     amount_refunded: plan.amount_refunded ?? 0,
     balance: plan.balance ?? null,
     portal_url: plan.portal_url ?? null,
-    refund: getRefund(details, payment),
+    ...getPaymentState(details, payment),
     payments: payments.map(({ id, status, amount, paid_at, inserted_at }) => ({
       id,
       status,
@@ -101,6 +110,7 @@ export async function GET(
         entity: "payment",
         fields: [
           "id",
+          "amount",
           "currency_code",
           "canceled_at",
           "captures.amount",
@@ -112,7 +122,7 @@ export async function GET(
     res.json({
       partially_plan: toPlanResponse(
         details,
-        orderPayments[0] as unknown as RefundablePayment | undefined
+        orderPayments[0] as unknown as OrderPayment | undefined
       ),
     })
   } catch (error) {
