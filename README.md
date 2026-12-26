@@ -61,7 +61,7 @@ Requires Medusa 2.25.3 or later (2.x) and Node.js 22.23.4 or later.
 
 Partial.ly tells Medusa about each payment through webhooks, which the plugin adds to your Partial.ly account by itself. It does this with the first Partial.ly order, and checks them every hour. Select **Connect** under **Settings > Partial.ly** to add them right away.
 
-They send `plan_opened`, `payment_succeeded`, and `plan_paid` to `<backend_url>/hooks/partially`. If you change `backend_url`, remove the webhooks for the old address in Partial.ly, under **Settings > Webhooks**.
+They send `plan_opened`, `payment_succeeded`, `plan_paid`, and `plan_canceled` to `<backend_url>/hooks/partially`. If you change `backend_url`, remove the webhooks for the old address in Partial.ly, under **Settings > Webhooks**.
 
 If a webhook is missed, the payment is captured when someone opens the order in the Medusa Admin, or by a job that runs every six hours.
 
@@ -117,7 +117,9 @@ const { partially_settings } = await sdk.client.fetch<{
 - **Fees:** a Partial.ly offer can add a fee, which makes the plan worth more than the order. Captures stop at the order total, so the fee is only visible in the plan.
 - **Captures:** they're only recorded once Partial.ly has collected the money, so capturing by hand in the admin is refused. The order page shows a note in place of the **Capture payment** button.
 - **Refunds:** use the **Refund** button in the order's **Payment plan** panel. Medusa's own refund menu only works once a payment is fully captured. A refund is spread over the plan's payments, newest first. It returns money that was already paid, and doesn't lower the installments that are still due.
-- **Canceled orders:** the plan is canceled too, so the customer isn't charged again, and what Medusa captured is refunded.
+- **Canceled plans:** use the **Cancel plan** button in the same panel to stop future payments. As in Partial.ly, nothing is refunded. The order stays open, so you can still refund it from Medusa.
+- **Canceled orders:** the plan is canceled too, so the customer isn't charged again. Medusa always refunds what it captured when an order is canceled, and an order can't be refunded after that. To keep a payment, cancel only the plan.
+- **Plans canceled in Partial.ly:** Partial.ly can ask Medusa to cancel the order too, which refunds the customer. An order with fulfillments stays open, because Medusa can't cancel it.
 
 ## Orders in Partial.ly
 
@@ -125,7 +127,7 @@ Once an order is placed, the plugin adds its ID, its number, and a link to it in
 
 ## Limits
 
-- **Changes made in Partial.ly:** only collected payments are copied to Medusa. Refunds, cancellations, and defaults in Partial.ly don't change the order, though the **Payment plan** panel shows the plan's current status.
+- **Changes made in Partial.ly:** only collected payments are copied to Medusa. Refunds and defaults in Partial.ly don't change the order. Neither do cancellations, unless you choose to cancel the order too. The **Payment plan** panel always shows the plan's current status.
 - **Order edits:** changing an order after it's placed doesn't change its plan.
 - **Plans in collections:** Partial.ly can't cancel these. Canceling the order refunds what was paid, but the plan has to be settled in Partial.ly.
 - **Cryptocurrency payments:** Partial.ly can't refund these, so they have to be returned another way. An order that includes one can't be canceled in Medusa, because Medusa refunds every captured payment first.

@@ -57,3 +57,33 @@ export const retrieveOrderPlan = async (
 
   return getOrderPlan(orders[0] as PaidOrder | undefined)
 }
+
+type SessionOrder = {
+  id: string
+  status: string
+  display_id?: number | null
+}
+
+/** Finds the order that was placed with a payment session. */
+export const retrieveSessionOrder = async (
+  container: MedusaContainer,
+  sessionId: string
+) => {
+  const { data: sessions } = await container
+    .resolve(ContainerRegistrationKeys.QUERY)
+    .graph({
+      entity: "payment_session",
+      fields: [
+        "id",
+        "payment_collection.order.id",
+        "payment_collection.order.status",
+        "payment_collection.order.display_id",
+      ],
+      filters: { id: sessionId },
+    })
+  const session = sessions[0] as
+    | { payment_collection?: { order?: SessionOrder | null } | null }
+    | undefined
+
+  return session?.payment_collection?.order ?? null
+}

@@ -11,6 +11,7 @@ import {
   PARTIALLY_SETTINGS_ID,
   PartiallySettings,
 } from "../../lib/settings"
+import { getPlanState } from "../../lib/plan"
 import { isValidPartiallySignature } from "../../lib/signature"
 import { GatewayPurchaseInput } from "../../lib/types"
 import {
@@ -46,6 +47,23 @@ class PartiallyModuleService extends MedusaService({ PartiallySetting }) {
 
   async cancelPlan(planId: string) {
     return await this.client.cancelPlan(planId)
+  }
+
+  /** Partial.ly updates the plan shortly after it accepts or announces a cancellation. */
+  async waitUntilCanceled(planId: string) {
+    for (let attempt = 0; attempt < 6; attempt++) {
+      if (attempt > 0) {
+        await new Promise((resolve) => setTimeout(resolve, 500))
+      }
+
+      const { payment_plan: plan } = await this.client.getPlan(planId)
+
+      if (getPlanState(plan.status) === "canceled") {
+        return true
+      }
+    }
+
+    return false
   }
 
   async deletePlan(planId: string) {

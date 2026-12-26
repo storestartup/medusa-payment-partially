@@ -1,3 +1,4 @@
+export * from "./cancel-partially-order-plan"
 export * from "./cancel-partially-order"
 export * from "./create-partially-checkout"
 export * from "./set-up-partially-webhooks"

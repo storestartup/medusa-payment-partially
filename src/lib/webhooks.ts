@@ -1,10 +1,11 @@
 import { PartiallyWebhook, PartiallyWebhookEvent } from "./types"
 
-/** The Partial.ly events that can change what Medusa should have captured. */
+/** The Partial.ly events that can change an order in Medusa. */
 export const WEBHOOK_EVENTS: PartiallyWebhookEvent[] = [
   "plan_opened",
   "payment_succeeded",
   "plan_paid",
+  "plan_canceled",
 ]
 
 export type WebhookStatus = {

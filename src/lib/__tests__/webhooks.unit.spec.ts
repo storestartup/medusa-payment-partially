@@ -16,7 +16,7 @@ const hook = (
 describe("getWebhookChanges", () => {
   it("creates every webhook in a new account", () => {
     expect(getWebhookChanges([], url)).toEqual({
-      create: ["plan_opened", "payment_succeeded", "plan_paid"],
+      create: ["plan_opened", "payment_succeeded", "plan_paid", "plan_canceled"],
       activate: [],
     })
   })
@@ -26,13 +26,16 @@ describe("getWebhookChanges", () => {
       hook("plan_opened", { url: `${url}/` }),
       hook("payment_succeeded"),
     ]
-    expect(getWebhookChanges(manual, url).create).toEqual(["plan_paid"])
+    expect(getWebhookChanges(manual, url).create).toEqual([
+      "plan_paid",
+      "plan_canceled",
+    ])
     expect(getWebhookChanges([hook("*")], url)).toEqual({ create: [], activate: [] })
   })
 
   it("ignores webhooks for other servers", () => {
     const other = hook("*", { url: "https://old.example.com/hooks/partially" })
-    expect(getWebhookChanges([other], url).create).toHaveLength(3)
+    expect(getWebhookChanges([other], url).create).toHaveLength(4)
   })
 
   it("turns inactive webhooks back on instead of adding more", () => {

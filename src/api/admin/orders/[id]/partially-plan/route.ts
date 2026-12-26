@@ -9,6 +9,7 @@ import { resolvePartially } from "../../../../../lib/module"
 import { sumAmounts, toAmount } from "../../../../../lib/money"
 import { retrieveOrderPlan } from "../../../../../lib/order-plan"
 import {
+  canCancelPlan,
   getCaptureDelta,
   getCollectedAmount,
   getRefundableAmount,
@@ -74,6 +75,7 @@ const toPlanResponse = (
     amount_refunded: plan.amount_refunded ?? 0,
     balance: plan.balance ?? null,
     portal_url: plan.portal_url ?? null,
+    can_cancel: canCancelPlan(plan.status),
     ...getPaymentState(details, payment),
     payments: payments.map(({ id, status, amount, paid_at, inserted_at }) => ({
       id,

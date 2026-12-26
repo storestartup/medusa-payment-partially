@@ -12,6 +12,7 @@ import {
   Text,
   toast,
   Tooltip,
+  usePrompt,
 } from "@medusajs/ui"
 import {
   keepPreviousData,
@@ -36,6 +37,7 @@ type PartiallyPlan = {
   amount_refunded: number
   balance: number | null
   portal_url: string | null
+  can_cancel: boolean
   /** What Partial.ly has collected that Medusa hasn't captured yet. */
   uncaptured: number
   /** What the merchant can still refund from Medusa. */
@@ -93,6 +95,7 @@ const Row = ({ label, children }: { label: string; children: ReactNode }) => (
 
 const PartiallyPlanWidget = ({ data: order }: DetailWidgetProps<AdminOrder>) => {
   const queryClient = useQueryClient()
+  const prompt = usePrompt()
   const planKey = ["partially-plan", order.id]
   // Medusa reloads the order after a refund, which then reloads the plan too.
   const refundCount = (order.payment_collections ?? [])
@@ -129,6 +132,38 @@ const PartiallyPlanWidget = ({ data: order }: DetailWidgetProps<AdminOrder>) => 
       })
     },
   })
+
+  const { mutate: cancelPlan, isPending: isCanceling } = useMutation({
+    mutationFn: () =>
+      sdk.client.fetch<{ canceled: true }>(
+        `/admin/orders/${encodeURIComponent(order.id)}/partially-plan/cancel`,
+        { method: "POST" }
+      ),
+    onSuccess: () => {
+      toast.success("Payment plan canceled")
+    },
+    onError: (error) => {
+      toast.error("Couldn't cancel the payment plan", {
+        description: error.message,
+      })
+    },
+    // The plan may have changed in Partial.ly, which is also why canceling can fail.
+    onSettled: () => queryClient.invalidateQueries({ queryKey: planKey }),
+  })
+
+  const handleCancelPlan = async () => {
+    const isConfirmed = await prompt({
+      title: "Cancel payment plan?",
+      description:
+        "The customer won't be charged again. Payments they already made aren't refunded, and the order stays open.",
+      confirmText: "Cancel plan",
+      cancelText: "Keep plan",
+    })
+
+    if (isConfirmed) {
+      cancelPlan()
+    }
+  }
 
   const isCanceled = order.status === "canceled"
   // A canceled order's late payments are captured and refunded together, by an hourly job.
@@ -270,7 +305,7 @@ const PartiallyPlanWidget = ({ data: order }: DetailWidgetProps<AdminOrder>) => 
               The refund form starts with the order total, so enter the amount
               to return.
               {plan.installments.length > 0 &&
-                " Remaining installments will still be charged. To stop them, cancel the order."}
+                " Remaining installments will still be charged."}
             </Text>
           </div>
           <Button
@@ -285,6 +320,34 @@ const PartiallyPlanWidget = ({ data: order }: DetailWidgetProps<AdminOrder>) => 
               Refund
             </Link>
           </Button>
+        </div>
+      )}
+
+      {!isCanceled && (plan.can_cancel || refund) && (
+        <div className="flex items-center justify-between gap-x-4 px-6 py-4">
+          <div className="flex flex-col gap-y-1">
+            <Text size="small" leading="compact">
+              {plan.can_cancel
+                ? "Stop future payments"
+                : "Canceling the order refunds the customer"}
+            </Text>
+            <Text size="small" className="text-ui-fg-subtle">
+              {plan.can_cancel
+                ? "Canceling the plan doesn't refund anything, and the order stays open. Canceling the order also cancels the plan, and refunds the customer."
+                : "To keep the payments, leave the order open."}
+            </Text>
+          </div>
+          {plan.can_cancel && (
+            <Button
+              size="small"
+              variant="secondary"
+              className="shrink-0"
+              isLoading={isCanceling}
+              onClick={handleCancelPlan}
+            >
+              Cancel plan
+            </Button>
+          )}
         </div>
       )}
 

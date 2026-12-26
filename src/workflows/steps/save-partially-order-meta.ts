@@ -2,15 +2,10 @@ import { ContainerRegistrationKeys } from "@medusajs/framework/utils"
 import { createStep, StepResponse } from "@medusajs/framework/workflows-sdk"
 import { resolvePartially } from "../../lib/module"
 import { getOrderMeta, isOrderMetaSaved } from "../../lib/order-meta"
+import { retrieveSessionOrder } from "../../lib/order-plan"
 import { PartiallyPlanSummary } from "./retrieve-partially-plan"
 
 type Input = { session_id: string; plan: PartiallyPlanSummary | null }
-
-type PaidSession = {
-  payment_collection?: {
-    order?: { id: string; display_id?: number | null } | null
-  } | null
-}
 
 /**
  * Shows the order on the plan's page in Partial.ly. The order doesn't exist yet when the plan is
@@ -25,19 +20,7 @@ export const savePartiallyOrderMetaStep = createStep(
     }
 
     try {
-      const { data: sessions } = await container
-        .resolve(ContainerRegistrationKeys.QUERY)
-        .graph({
-          entity: "payment_session",
-          fields: [
-            "id",
-            "payment_collection.order.id",
-            "payment_collection.order.display_id",
-          ],
-          filters: { id: session_id },
-        })
-      const order = (sessions[0] as PaidSession | undefined)?.payment_collection
-        ?.order
+      const order = await retrieveSessionOrder(container, session_id)
 
       if (order) {
         const partially = resolvePartially(container)

@@ -4,6 +4,7 @@ import {
   PARTIALLY_INTEGRATION,
   PARTIALLY_SIGNATURE_HEADER,
 } from "../../../lib/constants"
+import { cancelOrderFromPartially } from "../../../lib/cancel-order"
 import { resolvePartially } from "../../../lib/module"
 import { PartiallyPlan, PartiallyWebhookEvent } from "../../../lib/types"
 import { WEBHOOK_EVENTS } from "../../../lib/webhooks"
@@ -11,6 +12,8 @@ import { syncPartiallyPlanWorkflow } from "../../../workflows/sync-partially-pla
 
 type PartiallyWebhook = {
   event?: PartiallyWebhookEvent
+  /** Set with `plan_canceled`, when the merchant chose to cancel the order too. */
+  medusa_cancel_order?: boolean
   data?: {
     payment_plan?: Partial<PartiallyPlan>
     payment?: { payment_plan?: Partial<PartiallyPlan> }
@@ -34,7 +37,7 @@ export async function POST(
     throw new MedusaError(MedusaError.Types.UNAUTHORIZED, "Invalid signature")
   }
 
-  const { event, data } = req.body
+  const { event, data, medusa_cancel_order: cancelOrder } = req.body
   const plan = data?.payment_plan ?? data?.payment?.payment_plan
 
   if (
@@ -46,6 +49,10 @@ export async function POST(
     await syncPartiallyPlanWorkflow(req.scope).run({
       input: { session_id: plan.integration_id },
     })
+
+    if (event === "plan_canceled" && cancelOrder === true) {
+      await cancelOrderFromPartially(req.scope, plan.integration_id)
+    }
   }
 
   res.json({ received: true })
