@@ -12,6 +12,12 @@ import {
 } from "../../lib/settings"
 import { isValidPartiallySignature } from "../../lib/signature"
 import { GatewayPurchaseInput } from "../../lib/types"
+import {
+  getWebhookChanges,
+  getWebhookUrl,
+  isLocalUrl,
+  WebhookStatus,
+} from "../../lib/webhooks"
 import PartiallySetting from "./models/partially-setting"
 
 /** Gives workflows and API routes access to Partial.ly, and stores the checkout settings. */
@@ -68,6 +74,53 @@ class PartiallyModuleService extends MedusaService({ PartiallySetting }) {
     signature: unknown
   ) {
     return isValidPartiallySignature(rawBody, signature, this.options.api_key)
+  }
+
+  async getWebhookStatus(): Promise<WebhookStatus> {
+    const url = getWebhookUrl(this.options.backend_url)
+
+    if (this.isUnreachable()) {
+      return { status: "local", url }
+    }
+
+    const { create, activate } = getWebhookChanges(
+      await this.client.listWebhooks(),
+      url
+    )
+
+    return {
+      status: create.length || activate.length ? "missing" : "connected",
+      url,
+    }
+  }
+
+  /** Adds the webhooks that are missing in Partial.ly, and turns inactive ones back on. */
+  async setUpWebhooks(): Promise<WebhookStatus> {
+    const url = getWebhookUrl(this.options.backend_url)
+
+    if (this.isUnreachable()) {
+      return { status: "local", url }
+    }
+
+    const { create, activate } = getWebhookChanges(
+      await this.client.listWebhooks(),
+      url
+    )
+
+    for (const event of create) {
+      await this.client.createWebhook({ url, event })
+    }
+
+    for (const id of activate) {
+      await this.client.activateWebhook(id)
+    }
+
+    return { status: "connected", url }
+  }
+
+  /** A Partial.ly server set with `base_url` may run on the same computer. */
+  private isUnreachable() {
+    return !this.options.base_url && isLocalUrl(this.options.backend_url)
   }
 
   /** Medusa's own payment webhook route, which places the order if the customer never returns. */

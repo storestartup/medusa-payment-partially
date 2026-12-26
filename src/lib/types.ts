@@ -67,6 +67,14 @@ export type PartiallyPlanDetails = {
   payment_schedule: { next_installment_id: string | null } | null
 }
 
+export type PartiallyWebhook = {
+  id: string
+  url: string
+  /** An event such as `plan_paid`, or `*` for all of them. */
+  event: string
+  active: boolean
+}
+
 export type GatewayAmountLine = { name: string; amount: number }
 
 export type GatewayItem = {

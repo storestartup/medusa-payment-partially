@@ -6,6 +6,7 @@ import {
 } from "../../../lib/constants"
 import { resolvePartially } from "../../../lib/module"
 import { PartiallyPlan } from "../../../lib/types"
+import { WEBHOOK_EVENTS } from "../../../lib/webhooks"
 import { syncPartiallyPlanWorkflow } from "../../../workflows/sync-partially-plan"
 
 type PartiallyWebhook = {
@@ -15,8 +16,6 @@ type PartiallyWebhook = {
     payment?: { payment_plan?: Partial<PartiallyPlan> }
   }
 }
-
-const SYNC_EVENTS = ["plan_opened", "payment_succeeded", "plan_paid"]
 
 /**
  * Receives the merchant's Partial.ly webhooks. A failure is answered with an error on purpose,
@@ -40,7 +39,7 @@ export async function POST(
 
   if (
     event &&
-    SYNC_EVENTS.includes(event) &&
+    WEBHOOK_EVENTS.includes(event) &&
     plan?.integration === PARTIALLY_INTEGRATION &&
     plan.integration_id
   ) {

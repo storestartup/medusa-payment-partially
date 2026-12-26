@@ -19,7 +19,7 @@ import {
   useQuery,
   useQueryClient,
 } from "@tanstack/react-query"
-import { ComponentProps, ReactNode } from "react"
+import { ComponentProps, ReactNode, useEffect } from "react"
 import { Link } from "react-router-dom"
 import { useReplaceCaptureAction } from "../hooks/use-replace-capture-action"
 import { sdk } from "../lib/client"
@@ -130,6 +130,17 @@ const PartiallyPlanWidget = ({ data: order }: DetailWidgetProps<AdminOrder>) => 
     },
   })
 
+  const isCanceled = order.status === "canceled"
+  // A canceled order's late payments are captured and refunded together, by an hourly job.
+  const uncaptured = isCanceled ? 0 : (data?.partially_plan?.uncaptured ?? 0)
+
+  // Catches up after a missed webhook, so the order never disagrees with its plan for long.
+  useEffect(() => {
+    if (uncaptured > 0) {
+      sync()
+    }
+  }, [uncaptured, sync])
+
   const isPartially = order.payment_collections?.some((collection) =>
     collection.payments?.some(({ provider_id }) =>
       provider_id.startsWith("pp_partially_")
@@ -170,7 +181,6 @@ const PartiallyPlanWidget = ({ data: order }: DetailWidgetProps<AdminOrder>) => 
       style: "currency",
       currency: plan.currency_code,
     }).format(amount)
-  const isCanceled = order.status === "canceled"
   const attention =
     isCanceled && ["late", "collections"].includes(plan.status)
       ? UNCANCELED_NOTE
@@ -217,15 +227,15 @@ const PartiallyPlanWidget = ({ data: order }: DetailWidgetProps<AdminOrder>) => 
         </div>
       )}
 
-      {plan.uncaptured > 0 && (
+      {uncaptured > 0 && (
         <div className="flex items-center justify-between gap-x-4 px-6 py-4">
           <div className="flex flex-col gap-y-1">
             <Text size="small" leading="compact">
-              {formatAmount(plan.uncaptured)} isn&apos;t recorded in Medusa yet
+              {formatAmount(uncaptured)} isn&apos;t recorded in Medusa yet
             </Text>
             <Text size="small" className="text-ui-fg-subtle">
-              Partial.ly has collected it. If this keeps happening, check that
-              Partial.ly&apos;s webhooks point to this store.
+              Partial.ly has collected it. If this keeps happening, check
+              Settings &gt; Partial.ly.
             </Text>
           </div>
           <Button

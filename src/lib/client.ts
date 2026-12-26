@@ -4,6 +4,7 @@ import {
   GatewayPurchase,
   GatewayPurchaseInput,
   PartiallyPlanDetails,
+  PartiallyWebhook,
 } from "./types"
 
 const REQUEST_TIMEOUT_MS = 20_000
@@ -112,6 +113,20 @@ export class PartiallyClient {
     await this.request("POST", "/api/refund", {
       ...input,
       reason: "requested_by_customer",
+    })
+  }
+
+  async listWebhooks(): Promise<PartiallyWebhook[]> {
+    return await this.request("GET", "/api/webhook")
+  }
+
+  async createWebhook(input: { url: string; event: string }): Promise<void> {
+    await this.request("POST", "/api/webhook", input)
+  }
+
+  async activateWebhook(webhookId: string): Promise<void> {
+    await this.request("PUT", `/api/webhook/${encodeURIComponent(webhookId)}`, {
+      active: true,
     })
   }
 

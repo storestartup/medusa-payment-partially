@@ -16,6 +16,7 @@ import {
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
 import { FormEvent, useState } from "react"
 import { PartiallyIcon } from "../../../components/partially-icon"
+import { WebhookStatus } from "../../../components/webhook-status"
 import { sdk } from "../../../lib/client"
 
 type Settings = { checkout_label: string | null; show_partially_icon: boolean }
@@ -176,7 +177,7 @@ const PartiallySettingsPage = () => {
         <div>
           <Heading>Partial.ly</Heading>
           <Text size="small" className="text-ui-fg-subtle">
-            Choose how Partial.ly appears at checkout
+            Choose how Partial.ly appears at checkout, and check its connection
           </Text>
         </div>
         <Button
@@ -201,6 +202,8 @@ const PartiallySettingsPage = () => {
           showIcon={settings.show_partially_icon}
         />
       </div>
+
+      <WebhookStatus />
 
       <Drawer open={isEditing} onOpenChange={setIsEditing}>
         <Drawer.Content>
