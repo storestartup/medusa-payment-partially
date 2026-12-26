@@ -220,6 +220,49 @@ describe("cancelPayment", () => {
   })
 })
 
+describe("plans and payments Partial.ly can't undo", () => {
+  const solanaPayment = {
+    payments: [
+      { id: "pay_1", status: "paid", amount: 30, customer_fee_amount: 0, paid_at: "2026-01-01", processor: "stripe" },
+      { id: "pay_2", status: "paid", amount: 20, customer_fee_amount: 0, paid_at: "2026-02-01", processor: "solana" },
+    ],
+  }
+
+  it("refunds what was collected on a plan in collections, without canceling it", async () => {
+    respondWithPlan({ status: "collections" })
+    respondWithPlan({ status: "collections" })
+    respond(200, {})
+    respond(200, {})
+
+    await provider.cancelPayment({ data })
+
+    expect(requests().map(({ request }) => request)).toEqual([
+      "GET /api/payment_plan/plan_1",
+      "GET /api/payment_plan/plan_1",
+      "POST /api/refund",
+      "POST /api/refund",
+    ])
+    expect(logger.warn).toHaveBeenCalledWith(expect.stringContaining("collections"))
+  })
+
+  it("skips a cryptocurrency payment", async () => {
+    respondWithPlan({}, solanaPayment)
+    respond(200, {})
+
+    await provider.refundPayment({ data, amount: 25 })
+    expect(requests().slice(1).map(({ body }) => body)).toMatchObject([
+      { payment_id: "pay_1", amount: 25 },
+    ])
+  })
+
+  it("explains why a cryptocurrency payment can't be refunded", async () => {
+    respondWithPlan({}, solanaPayment)
+
+    await expect(provider.refundPayment({ data, amount: 50 })).rejects.toThrow("cryptocurrency")
+    expect(fetchMock).toHaveBeenCalledTimes(1)
+  })
+})
+
 describe("getWebhookActionAndData", () => {
   const notify = (payload: Record<string, unknown>, signature?: string) => {
     const rawData = JSON.stringify(payload)

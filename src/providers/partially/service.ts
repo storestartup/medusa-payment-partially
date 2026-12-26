@@ -38,13 +38,15 @@ import { roundAmount, sumAmounts, toAmount } from "../../lib/money"
 import { PartiallyOptions, validatePartiallyOptions } from "../../lib/options"
 import {
   allocateRefund,
-  canStillCharge,
+  canCancelPlan,
   getCollectedAmount,
   getMedusaRefundedAmount,
   getPlanState,
   getRefundableAmount,
   hasMoneyInFlight,
+  hasNonRefundablePayments,
   MEDUSA_REFUND_NOTE,
+  mustSettleInPartially,
   PlanState,
 } from "../../lib/plan"
 import { isValidPartiallySignature } from "../../lib/signature"
@@ -282,13 +284,23 @@ class PartiallyProviderService extends AbstractPaymentProvider<PartiallyOptions>
 
     const { payment_plan: plan } = await this.getPlan(planId)
 
-    if (canStillCharge(plan.status)) {
+    if (canCancelPlan(plan.status)) {
       await this.cancelPlan(planId)
+    } else if (mustSettleInPartially(plan.status)) {
+      this.logger_.warn(
+        `Partial.ly plan ${planId} is ${plan.status}, so it can't be canceled from Medusa. Settle it in Partial.ly.`
+      )
     }
 
     // Read again after canceling, in case an installment was collected in between.
     const details = await this.getPlan(planId)
     await this.refund(details, getRefundableAmount(details))
+
+    if (hasNonRefundablePayments(details.payments)) {
+      this.logger_.warn(
+        `Partial.ly plan ${planId} has cryptocurrency payments, which Partial.ly can't refund. Return them to the customer another way.`
+      )
+    }
 
     return { data }
   }
@@ -367,7 +379,13 @@ class PartiallyProviderService extends AbstractPaymentProvider<PartiallyOptions>
     if (roundAmount(getRefundableAmount(details) - amount, currency) < 0) {
       throw new MedusaError(
         MedusaError.Types.NOT_ALLOWED,
-        `Only ${getRefundableAmount(details)} ${currency} can still be refunded on this Partial.ly plan`
+        [
+          `Only ${getRefundableAmount(details)} ${currency} can still be refunded on this Partial.ly plan.`,
+          hasNonRefundablePayments(details.payments) &&
+            "Partial.ly can't refund cryptocurrency payments.",
+        ]
+          .filter(Boolean)
+          .join(" ")
       )
     }
 

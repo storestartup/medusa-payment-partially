@@ -36,6 +36,8 @@ export type PartiallyPayment = {
   /** `paid`, `pending`, `processing`, `failed`, `requires_action`, or `requires_payment_method`. */
   status: string
   amount: number
+  /** Such as `stripe` or `solana`. */
+  processor?: string | null
   /** The part of `amount` that paid customer fees, which can't be refunded. */
   customer_fee_amount: number | null
   paid_at: string | null

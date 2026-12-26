@@ -3,6 +3,7 @@ import { roundAmount } from "../money"
 import { isAllowedReturnUrl, validatePartiallyOptions } from "../options"
 import {
   allocateRefund,
+  canCancelPlan,
   getCaptureDelta,
   getCollectedAmount,
   getPlanState,
@@ -81,6 +82,33 @@ describe("plan amounts", () => {
 
     expect(getRefundableAmount(refunded)).toBe(40)
     expect(allocateRefund(refunded, 5)).toEqual([{ payment_id: "old", amount: 5 }])
+  })
+
+  it("never refunds cryptocurrency payments", () => {
+    const plan = details()
+    const [old, latest] = plan.payments
+    const mixed = details({
+      payments: [
+        { ...old, processor: "stripe" },
+        { ...latest, processor: "solana" },
+      ],
+    })
+
+    expect(getCollectedAmount(mixed)).toBe(60)
+    expect(getRefundableAmount(mixed)).toBe(40)
+    expect(allocateRefund(mixed, 30)).toEqual([{ payment_id: "old", amount: 30 }])
+  })
+
+  it.each([
+    ["open", true],
+    ["defaulted", true],
+    ["pending_payment_confirmation", true],
+    ["collections", false],
+    ["late", false],
+    ["paid", false],
+    ["canceled", false],
+  ])("knows whether to cancel a plan that is %s", (status, expected) => {
+    expect(canCancelPlan(status)).toBe(expected)
   })
 
   it("never treats an unknown status as authorized", () => {

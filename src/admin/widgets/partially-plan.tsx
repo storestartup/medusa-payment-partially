@@ -13,8 +13,14 @@ import {
   toast,
   Tooltip,
 } from "@medusajs/ui"
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
+import {
+  keepPreviousData,
+  useMutation,
+  useQuery,
+  useQueryClient,
+} from "@tanstack/react-query"
 import { ComponentProps, ReactNode } from "react"
+import { Link } from "react-router-dom"
 import { useReplaceCaptureAction } from "../hooks/use-replace-capture-action"
 import { sdk } from "../lib/client"
 
@@ -30,6 +36,8 @@ type PartiallyPlan = {
   amount_refunded: number
   balance: number | null
   portal_url: string | null
+  /** What the merchant can still refund from Medusa. */
+  refund: { payment_id: string; amount: number } | null
   payments: (PlanEntry & { status: string })[]
   installments: PlanEntry[]
 }
@@ -57,6 +65,9 @@ const NEEDS_ATTENTION: Record<string, string> = {
   collections: "This plan was sent to collections.",
 }
 
+const UNCANCELED_NOTE =
+  "This order is canceled, but its plan can't be canceled from Medusa. Settle the plan in Partial.ly."
+
 const formatLabel = (value: string) => {
   const label = value.replace(/_/g, " ")
   return label.charAt(0).toUpperCase() + label.slice(1)
@@ -80,12 +91,17 @@ const Row = ({ label, children }: { label: string; children: ReactNode }) => (
 
 const PartiallyPlanWidget = ({ data: order }: DetailWidgetProps<AdminOrder>) => {
   const queryClient = useQueryClient()
-  const queryKey = ["partially-plan", order.id]
+  const planKey = ["partially-plan", order.id]
+  // Medusa reloads the order after a refund, which then reloads the plan too.
+  const refundCount = (order.payment_collections ?? [])
+    .flatMap(({ payments }) => payments ?? [])
+    .flatMap(({ refunds }) => refunds ?? []).length
 
   useReplaceCaptureAction(order)
 
   const { data, isPending, isError, refetch } = useQuery({
-    queryKey,
+    queryKey: [...planKey, refundCount],
+    placeholderData: keepPreviousData,
     queryFn: () =>
       sdk.client.fetch<{ partially_plan: PartiallyPlan | null }>(
         `/admin/orders/${encodeURIComponent(order.id)}/partially-plan`
@@ -99,7 +115,7 @@ const PartiallyPlanWidget = ({ data: order }: DetailWidgetProps<AdminOrder>) => 
         { method: "POST" }
       ),
     onSuccess: ({ captured }) => {
-      queryClient.invalidateQueries({ queryKey })
+      queryClient.invalidateQueries({ queryKey: planKey })
       queryClient.invalidateQueries({ queryKey: ["orders"] })
       toast.success(
         captured > 0 ? "New payments captured" : "The order is up to date"
@@ -152,7 +168,12 @@ const PartiallyPlanWidget = ({ data: order }: DetailWidgetProps<AdminOrder>) => 
       style: "currency",
       currency: plan.currency_code,
     }).format(amount)
-  const attention = NEEDS_ATTENTION[plan.status]
+  const isCanceled = order.status === "canceled"
+  const attention =
+    isCanceled && ["late", "collections"].includes(plan.status)
+      ? UNCANCELED_NOTE
+      : NEEDS_ATTENTION[plan.status]
+  const refund = !isCanceled && plan.refund?.amount ? plan.refund : null
 
   return (
     <Container className="divide-y p-0">
@@ -202,6 +223,34 @@ const PartiallyPlanWidget = ({ data: order }: DetailWidgetProps<AdminOrder>) => 
       )}
       {plan.amount_refunded > 0 && (
         <Row label="Refunded">{formatAmount(plan.amount_refunded)}</Row>
+      )}
+
+      {refund && (
+        <div className="flex items-center justify-between gap-x-4 px-6 py-4">
+          <div className="flex flex-col gap-y-1">
+            <Text size="small" leading="compact">
+              Up to {formatAmount(refund.amount)} can be refunded
+            </Text>
+            <Text size="small" className="text-ui-fg-subtle">
+              The refund form starts with the order total, so enter the amount
+              to return.
+              {plan.installments.length > 0 &&
+                " Remaining installments will still be charged. To stop them, cancel the order."}
+            </Text>
+          </div>
+          <Button
+            size="small"
+            variant="secondary"
+            className="shrink-0"
+            asChild
+          >
+            <Link
+              to={`/orders/${order.id}/refund?paymentId=${refund.payment_id}`}
+            >
+              Refund
+            </Link>
+          </Button>
+        </div>
       )}
 
       {(plan.payments.length > 0 || plan.installments.length > 0) && (

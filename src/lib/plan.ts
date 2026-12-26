@@ -44,6 +44,18 @@ const FINISHED_STATUSES: string[] = [
 export const canStillCharge = (status: string) =>
   !FINISHED_STATUSES.includes(status)
 
+/**
+ * Partial.ly never cancels plans with these statuses, so the merchant has to settle them there.
+ * Other plans that can't be canceled right now, such as while a payment is clearing, can be later.
+ */
+const UNCANCELABLE_STATUSES = ["late", "collections"]
+
+export const canCancelPlan = (status: string) =>
+  canStillCharge(status) && !UNCANCELABLE_STATUSES.includes(status)
+
+export const mustSettleInPartially = (status: string) =>
+  UNCANCELABLE_STATUSES.includes(status)
+
 const IN_FLIGHT_STATUSES = ["paid", "pending", "processing"]
 
 export const hasMoneyInFlight = (payments: PartiallyPayment[]) =>
@@ -112,6 +124,13 @@ export const getRemainingInstallments = ({
   )
 }
 
+/** Partial.ly can't refund cryptocurrency payments. */
+const canBeRefunded = (payment: PartiallyPayment) =>
+  isCollected(payment) && payment.processor !== "solana"
+
+export const hasNonRefundablePayments = (payments: PartiallyPayment[]) =>
+  payments.some((payment) => isCollected(payment) && !canBeRefunded(payment))
+
 export type RefundAllocation = { payment_id: string; amount: number }
 
 const getRefundablePayments = ({
@@ -120,7 +139,7 @@ const getRefundablePayments = ({
   refunds,
 }: PartiallyPlanDetails): RefundAllocation[] =>
   payments
-    .filter(isCollected)
+    .filter(canBeRefunded)
     .sort((a, b) =>
       (b.paid_at ?? b.inserted_at ?? "").localeCompare(
         a.paid_at ?? a.inserted_at ?? ""

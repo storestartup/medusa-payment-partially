@@ -6,7 +6,7 @@ The customer picks Partial.ly at checkout and continues to Partial.ly's hosted g
 
 ## Setup
 
-Requires Medusa 2.25.3.
+Requires Medusa 2.25.3 or later (2.x) and Node.js 22.23.4 or later.
 
 1. Install the plugin in your Medusa application:
 
@@ -108,8 +108,16 @@ const { partially_settings } = await sdk.client.fetch<{
 
 - **Fees:** a Partial.ly offer can add a fee, which makes the plan worth more than the order. Captures stop at the order total, so the fee is only visible in the plan.
 - **Captures:** they're only recorded once Partial.ly has collected the money, so capturing by hand in the admin is refused. The order page shows a note in place of the **Capture payment** button.
-- **Refunds:** a refund is spread over the plan's payments, newest first. It returns money that was already paid, and doesn't lower the installments that are still due. Refunds made in Partial.ly aren't copied to Medusa.
+- **Refunds:** use the **Refund** button in the order's **Payment plan** panel. Medusa's own refund menu only works once a payment is fully captured. A refund is spread over the plan's payments, newest first. It returns money that was already paid, and doesn't lower the installments that are still due.
 - **Canceled orders:** the plan is canceled too, so the customer isn't charged again, and what Medusa captured is refunded.
+
+## Limits
+
+- **Changes made in Partial.ly:** only collected payments are copied to Medusa. Refunds, cancellations, and defaults in Partial.ly don't change the order, though the **Payment plan** panel shows the plan's current status.
+- **Order edits:** changing an order after it's placed doesn't change its plan.
+- **Plans in collections:** Partial.ly can't cancel these. Canceling the order refunds what was paid, but the plan has to be settled in Partial.ly.
+- **Cryptocurrency payments:** Partial.ly can't refund these, so they have to be returned another way. An order that includes one can't be canceled in Medusa, because Medusa refunds every captured payment first.
+- **Bank debits:** the order is placed once the down payment clears, which can take several days.
 
 ## Development
 
@@ -121,3 +129,7 @@ npx medusa plugin:publish
 ```
 
 `plugin:publish` makes the plugin available to local Medusa applications, which install it with `npx medusa plugin:add medusa-payment-partially`.
+
+## Support
+
+Email [support@partial.ly](mailto:support@partial.ly).
