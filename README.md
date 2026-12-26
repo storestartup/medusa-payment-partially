@@ -49,7 +49,7 @@ Requires Medusa 2.25.3 or later (2.x) and Node.js 22.23.4 or later.
 
 3. In the Medusa Admin, enable **Partially** in the payment providers of each region that should offer it.
 
-4. In Partial.ly, add a webhook for all events that points to `https://<your Medusa server>/hooks/partially`. It captures installments as they're paid. Without it, installments are captured by a job that runs every six hours.
+4. In Partial.ly, go to **Settings > Webhooks** and add `https://<your Medusa server>/hooks/partially` three times, once for each of these events: **Plan opened**, **Payment succeeded**, and **Plan paid**. They capture installments as they're paid. Without them, installments are captured by a job that runs every six hours.
 
 5. Run the plugin's migrations. Do this after every update of the plugin too:
 
