@@ -137,12 +137,15 @@ Once an order is placed, the plugin adds its ID, its number, and a link to it in
 
 ```bash
 npm test
+npm run typecheck
 npm run lint
 npm run build
 npx medusa plugin:publish
 ```
 
 `plugin:publish` makes the plugin available to local Medusa applications, which install it with `npx medusa plugin:add medusa-payment-partially`.
+
+To release a version, update `CHANGELOG.md`, then run `npm version patch` and `git push --follow-tags`. GitHub publishes the tag to npm.
 
 ## Support
 

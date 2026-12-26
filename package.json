@@ -45,7 +45,8 @@
     "dev": "medusa plugin:develop",
     "lint": "medusa lint",
     "prepublishOnly": "medusa plugin:build",
-    "test": "jest"
+    "test": "jest",
+    "typecheck": "tsc --noEmit && tsc --noEmit -p src/admin/tsconfig.json"
   },
   "devDependencies": {
     "@medusajs/admin-sdk": "2.25.3",
