@@ -54,6 +54,10 @@ import { PartiallyPaymentData, PartiallyPlanDetails } from "../../lib/types"
 
 type InjectedDependencies = { logger: Logger }
 
+/** Medusa locks the cart meanwhile, and storefront hosts can cut off requests that take longer. */
+const OPENING_TIMEOUT_MS = 10_000
+const OPENING_INTERVAL_MS = 1_000
+
 const SESSION_STATUSES: Record<PlanState, PaymentSessionStatus> = {
   authorized: PaymentSessionStatus.AUTHORIZED,
   pending: PaymentSessionStatus.PENDING,
@@ -161,7 +165,7 @@ class PartiallyProviderService extends AbstractPaymentProvider<PartiallyOptions>
       return { data, status: PaymentSessionStatus.PENDING }
     }
 
-    const { payment_plan: plan } = await this.getPlan(planId)
+    const plan = await this.waitForOpenPlan(planId)
 
     // The plan total isn't compared, because an offer's fee can raise it above the order total.
     if (
@@ -359,6 +363,25 @@ class PartiallyProviderService extends AbstractPaymentProvider<PartiallyOptions>
     } catch (error) {
       throw toMedusaError(error, "Couldn't retrieve the Partial.ly plan")
     }
+  }
+
+  /**
+   * Partial.ly can send the customer back shortly before it opens the plan they just paid for. A plan
+   * that waits for a bank debit has another status, so it's returned right away.
+   */
+  private async waitForOpenPlan(planId: string) {
+    const deadline = Date.now() + OPENING_TIMEOUT_MS
+    let { payment_plan: plan } = await this.getPlan(planId)
+
+    while (
+      plan.status === "checkout" &&
+      Date.now() + OPENING_INTERVAL_MS <= deadline
+    ) {
+      await new Promise((resolve) => setTimeout(resolve, OPENING_INTERVAL_MS))
+      plan = (await this.getPlan(planId)).payment_plan
+    }
+
+    return plan
   }
 
   private async cancelPlan(planId: string) {

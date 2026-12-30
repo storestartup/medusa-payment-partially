@@ -16,6 +16,8 @@ Requires Medusa 2.25.3 or later (2.x) and Node.js 22.23.4 or later.
    npm install medusa-payment-partially
    ```
 
+   If npm stops with an `ERESOLVE` error, check the project's Medusa version. The plugin relies on a safeguard, missing in older versions, that keeps a payment the customer already made from being replaced. Upgrade Medusa rather than using `--force` or `--legacy-peer-deps`. For a new project, use `create-medusa-app`, because `medusa-starter-default` can pin an older version.
+
 2. Register it in `medusa-config.ts`. The plugin and its payment provider take the same options. Keep the provider's `id` as `partially`:
 
    ```ts
@@ -95,7 +97,29 @@ const { purchase_url } = await sdk.client.fetch<{ purchase_url: string }>(
 )
 ```
 
-At `success_url`, complete the cart. While a bank debit down payment is still clearing, the cart can't be completed, and the order is placed automatically once it clears.
+At `success_url`, complete the cart. Partial.ly can send the customer back a few seconds before it opens their plan, and the cart can't be completed until then. The plugin waits up to 10 seconds for the plan, so allow for a slow response. If completing the cart still fails, try again every 3 seconds for about 30 seconds:
+
+```ts
+const placeOrder = async (cartId: string) => {
+  const deadline = Date.now() + 30_000
+
+  while (true) {
+    const result = await sdk.store.cart.complete(cartId).catch(() => null)
+
+    if (result?.type === "order") {
+      return result.order
+    }
+
+    if (Date.now() >= deadline) {
+      return null
+    }
+
+    await new Promise((resolve) => setTimeout(resolve, 3_000))
+  }
+}
+```
+
+If there's still no order, tell the customer that their payment is being processed. Don't ask them to pay again. A bank debit down payment can take several days to clear. The order is placed automatically once the plan opens, as long as Partial.ly can reach `backend_url`.
 
 Two error codes need their own handling:
 

@@ -86,13 +86,41 @@ describe("authorizePayment", () => {
   it.each([
     ["open", "authorized"],
     ["paid", "authorized"],
-    ["checkout", "pending"],
     ["pending_payment_confirmation", "pending"],
     ["canceled", "canceled"],
   ])("maps a plan that is %s to %s", async (status, expected) => {
     respondWithPlan({ status })
     const result = await provider.authorizePayment({ data })
     expect(result.status).toBe(expected)
+    expect(fetchMock).toHaveBeenCalledTimes(1)
+  })
+
+  describe("while the plan is still in checkout", () => {
+    beforeEach(() => jest.useFakeTimers())
+    afterEach(() => jest.useRealTimers())
+
+    it("waits for the plan to open", async () => {
+      respondWithPlan({ status: "checkout" })
+      respondWithPlan({ status: "checkout" })
+      respondWithPlan({ status: "open" })
+
+      const result = provider.authorizePayment({ data })
+      await jest.advanceTimersByTimeAsync(2_000)
+
+      await expect(result).resolves.toMatchObject({ status: "authorized" })
+    })
+
+    it("stays pending when the plan doesn't open in time", async () => {
+      for (let i = 0; i < 20; i++) {
+        respondWithPlan({ status: "checkout" })
+      }
+
+      const result = provider.authorizePayment({ data })
+      await jest.advanceTimersByTimeAsync(10_000)
+
+      await expect(result).resolves.toMatchObject({ status: "pending" })
+      expect(fetchMock).toHaveBeenCalledTimes(11)
+    })
   })
 
   it("rejects a plan made for another session", async () => {
