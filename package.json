@@ -1,6 +1,6 @@
 {
   "name": "medusa-payment-partially",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "Partial.ly payment plans for Medusa",
   "author": "Partial.ly",
   "license": "MIT",

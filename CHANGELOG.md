@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.1.1
 
 - Completing the cart waits up to 10 seconds for a plan that was just paid to open
 - Payment plan panel: unfinished attempts are hidden, and so are failed ones once a later payment succeeds. "Schedule" is now "Payments"
