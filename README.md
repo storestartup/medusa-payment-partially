@@ -154,6 +154,7 @@ Once an order is placed, the plugin adds its ID, its number, and a link to it in
 ## Limits
 
 - **Changes made in Partial.ly:** only collected payments are copied to Medusa. Refunds and defaults in Partial.ly don't change the order. Neither do cancellations, unless you choose to cancel the order too. The **Payment plan** panel always shows the plan's current status.
+- **"Refunded" label:** if you refund part of an order before its plan is fully paid, Medusa shows the order's payment status as "Refunded". Only the label is wrong. The **Payment plan** panel shows the real amounts.
 - **Order edits:** changing an order after it's placed doesn't change its plan.
 - **Plans in collections:** Partial.ly can't cancel these. Canceling the order refunds what was paid, but the plan has to be settled in Partial.ly.
 - **Cryptocurrency payments:** Partial.ly can't refund these, so they have to be returned another way. An order that includes one can't be canceled in Medusa, because Medusa refunds every captured payment first.
