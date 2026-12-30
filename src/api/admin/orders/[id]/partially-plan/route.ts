@@ -14,6 +14,7 @@ import {
   getCollectedAmount,
   getRefundableAmount,
   getRemainingInstallments,
+  getVisiblePayments,
 } from "../../../../../lib/plan"
 import { PartiallyPlanDetails } from "../../../../../lib/types"
 
@@ -77,7 +78,7 @@ const toPlanResponse = (
     portal_url: plan.portal_url ?? null,
     can_cancel: canCancelPlan(plan.status),
     ...getPaymentState(details, payment),
-    payments: payments.map(({ id, status, amount, paid_at, inserted_at }) => ({
+    payments: getVisiblePayments(payments).map(({ id, status, amount, paid_at, inserted_at }) => ({
       id,
       status,
       amount,

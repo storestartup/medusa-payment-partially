@@ -99,6 +99,29 @@ export const getCaptureDelta = ({
 }) =>
   Math.max(roundAmount(Math.min(collected, paymentAmount) - captured, currency), 0)
 
+const getPaymentTime = ({ paid_at, inserted_at }: PartiallyPayment) =>
+  new Date(paid_at ?? inserted_at ?? 0).getTime()
+
+/**
+ * The payments worth showing to a merchant. Partial.ly also keeps checkout attempts that were never
+ * finished, and attempts that failed before the customer paid another way.
+ */
+export const getVisiblePayments = (payments: PartiallyPayment[]) => {
+  const lastPaid = Math.max(...payments.filter(isCollected).map(getPaymentTime))
+
+  return payments.filter((payment) => {
+    switch (payment.status) {
+      case "requires_payment_method":
+        return false
+      case "failed":
+      case "requires_action":
+        return getPaymentTime(payment) > lastPaid
+      default:
+        return true
+    }
+  })
+}
+
 /**
  * The installments that are still due. Partial.ly keeps paid and failed ones in the schedule, and
  * points to the next one to collect.

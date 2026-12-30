@@ -354,10 +354,10 @@ const PartiallyPlanWidget = ({ data: order }: DetailWidgetProps<AdminOrder>) => 
       {(plan.payments.length > 0 || plan.installments.length > 0) && (
         <div className="flex flex-col gap-y-3 px-6 py-4">
           <Text size="small" leading="compact" weight="plus">
-            Schedule
+            Payments
           </Text>
           {plan.payments.map(({ id, amount, date, status }) => (
-            <ScheduleEntry
+            <PaymentEntry
               key={id}
               date={formatDate(date)}
               amount={formatAmount(amount)}
@@ -372,7 +372,7 @@ const PartiallyPlanWidget = ({ data: order }: DetailWidgetProps<AdminOrder>) => 
             />
           ))}
           {plan.installments.map(({ id, amount, date }) => (
-            <ScheduleEntry
+            <PaymentEntry
               key={id}
               date={formatDate(date)}
               amount={formatAmount(amount)}
@@ -387,7 +387,7 @@ const PartiallyPlanWidget = ({ data: order }: DetailWidgetProps<AdminOrder>) => 
   )
 }
 
-const ScheduleEntry = ({
+const PaymentEntry = ({
   date,
   amount,
   label,

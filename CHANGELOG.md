@@ -3,6 +3,7 @@
 ## Unreleased
 
 - Completing the cart waits up to 10 seconds for a plan that was just paid to open
+- Payment plan panel: unfinished attempts are hidden, and so are failed ones once a later payment succeeds. "Schedule" is now "Payments"
 - README: how to retry completing the cart, how to install with pnpm, and what to do when npm can't install the plugin
 
 ## 0.1.0
